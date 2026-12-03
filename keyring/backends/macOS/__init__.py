@@ -4,6 +4,7 @@ import os
 import platform
 import warnings
 
+from ... import credentials
 from ...backend import KeyringBackend
 from ...compat import properties
 from ...errors import KeyringError, KeyringLocked, PasswordDeleteError, PasswordSetError
@@ -64,6 +65,28 @@ class Keyring(KeyringBackend):
             raise KeyringLocked(f"Can't get password from keychain: {e}") from e
         except api.Error as e:
             raise KeyringError(f"Can't get password from keychain: {e}") from e
+
+    @warn_keychain
+    def get_credential(self, service, username):
+        if username is not None:
+            password = self.get_password(service, username)
+            if password is not None:
+                return credentials.SimpleCredential(username, password)
+            return None
+
+        try:
+            result = api.find_generic_credential(self.keychain, service)
+        except api.NotFound:
+            return None
+        except api.KeychainDenied as e:
+            raise KeyringLocked(f"Can't get credential from keychain: {e}") from e
+        except api.Error as e:
+            raise KeyringError(f"Can't get credential from keychain: {e}") from e
+
+        if result is None:
+            return None
+        username, password = result
+        return credentials.SimpleCredential(username, password)
 
     @warn_keychain
     def delete_password(self, service, username):

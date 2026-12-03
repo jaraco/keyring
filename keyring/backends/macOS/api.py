@@ -65,6 +65,25 @@ CFDataGetLength = _found.CFDataGetLength
 CFDataGetLength.restype = c_int32
 CFDataGetLength.argtypes = (c_void_p,)
 
+CFDictionaryGetValue = _found.CFDictionaryGetValue
+CFDictionaryGetValue.restype = c_void_p
+CFDictionaryGetValue.argtypes = (c_void_p, c_void_p)
+
+CFStringGetLength = _found.CFStringGetLength
+CFStringGetLength.restype = ctypes.c_long
+CFStringGetLength.argtypes = (c_void_p,)
+
+CFStringGetMaximumSizeForEncoding = _found.CFStringGetMaximumSizeForEncoding
+CFStringGetMaximumSizeForEncoding.restype = ctypes.c_long
+CFStringGetMaximumSizeForEncoding.argtypes = (ctypes.c_long, c_uint32)
+
+CFStringGetCString = _found.CFStringGetCString
+CFStringGetCString.restype = ctypes.c_bool
+CFStringGetCString.argtypes = (c_void_p, c_void_p, ctypes.c_long, c_uint32)
+
+CFRelease = _found.CFRelease
+CFRelease.argtypes = (c_void_p,)
+
 
 def k_(s):
     return c_void_p.in_dll(_sec, s)
@@ -106,6 +125,16 @@ def cfstr_to_str(data):
     return ctypes.string_at(CFDataGetBytePtr(data), CFDataGetLength(data)).decode(
         'utf-8'
     )
+
+
+def cfstring_to_str(value):
+    encoding = 0x08000100  # kCFStringEncodingUTF8
+    length = CFStringGetLength(value)
+    size = CFStringGetMaximumSizeForEncoding(length, encoding) + 1
+    buffer = ctypes.create_string_buffer(size)
+    if not CFStringGetCString(value, buffer, size, encoding):
+        raise ValueError("Unable to decode keychain account name")
+    return buffer.value.decode('utf-8')
 
 
 class Error(Exception):
@@ -156,6 +185,36 @@ def find_generic_password(kc_name, service, username, not_found_ok=False):
     Error.raise_for_status(status)
 
     return cfstr_to_str(data)
+
+
+def find_generic_credential(name, service):
+    """Return the username and password for one matching service item."""
+    query = create_query(
+        kSecClass=k_('kSecClassGenericPassword'),
+        kSecMatchLimit=k_('kSecMatchLimitOne'),
+        kSecAttrService=service,
+        kSecReturnAttributes=True,
+        kSecReturnData=True,
+    )
+
+    item = c_void_p()
+    try:
+        status = SecItemCopyMatching(query, byref(item))
+    finally:
+        CFRelease(query)
+
+    if status == error.item_not_found:
+        raise NotFound(status, "Item not found")
+    Error.raise_for_status(status)
+
+    try:
+        username = CFDictionaryGetValue(item, k_('kSecAttrAccount'))
+        password = CFDictionaryGetValue(item, k_('kSecValueData'))
+        if not username or not password:
+            raise Error(0, "Keychain item is missing its account or password")
+        return cfstring_to_str(username), cfstr_to_str(password)
+    finally:
+        CFRelease(item)
 
 
 def set_generic_password(name, service, username, password):
