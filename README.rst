@@ -283,9 +283,17 @@ There are several mechanisms to disable keyring:
   will be used. This approach affects all uses of Keyring where
   that variable is set.
 
-- Permanently configure the Null keyring for the user by running
-  ``keyring --disable`` or ``python -m keyring --disable``.
-  This approach affects all uses of keyring for that user.
+- Configure the Null keyring for the user by running ``keyring --disable``
+  or ``python -m keyring --disable``. This creates a ``keyringrc.cfg`` file
+  that selects the Null backend for the user.
+
+To re-enable automatic backend selection after running ``keyring --disable``,
+run ``keyring diagnose`` and look for the ``config path`` line. Remove the
+``keyringrc.cfg`` file if it contains only the settings written by
+``--disable``. If you have added other settings, keep the file and replace the
+``default-keyring`` setting under ``[backend]`` with the backend you want to use.
+If you disabled keyring through ``PYTHON_KEYRING_BACKEND``, unset that variable
+in the environment where you run the application.
 
 
 Altering Keyring Behavior
