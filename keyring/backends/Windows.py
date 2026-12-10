@@ -122,7 +122,7 @@ class WinVaultKeyring(KeyringBackend):
 
     def set_password(self, service, username, password):
         existing_pw = self._read_credential(service)
-        if existing_pw:
+        if existing_pw and existing_pw['UserName'] != username:
             # resave the existing password using a compound target
             existing_username = existing_pw['UserName']
             target = self._compound_name(existing_username, service)
