@@ -63,6 +63,35 @@ class TestWinVaultKeyring(BackendBasicTests):
         assert self.keyring.get_password(service, username) == password
 
 
+@pytest.mark.parametrize(
+    'existing_username, expected_calls',
+    [
+        ('user', [('service', 'user', 'new')]),
+        (
+            'other',
+            [
+                ('other@service', 'other', 'old'),
+                ('service', 'user', 'new'),
+            ],
+        ),
+    ],
+)
+def test_set_password_only_moves_other_users(
+    monkeypatch, existing_username, expected_calls
+):
+    backend = keyring.backends.Windows.WinVaultKeyring()
+    existing = keyring.backends.Windows.DecodingCredential(
+        UserName=existing_username, CredentialBlob='old'.encode('utf-16')
+    )
+    monkeypatch.setattr(backend, '_read_credential', lambda target: existing)
+    monkeypatch.setattr(backend, '_set_password', lambda *args: calls.append(args))
+    calls = []
+
+    backend.set_password('service', 'user', 'new')
+
+    assert calls == expected_calls
+
+
 @pytest.mark.skipif('sys.platform != "win32"')
 def test_winvault_always_viable():
     """

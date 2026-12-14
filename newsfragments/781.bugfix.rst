@@ -1,0 +1,1 @@
+Avoid duplicate Windows credentials when replacing a password for the same user.
