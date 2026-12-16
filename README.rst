@@ -186,8 +186,6 @@ use cases. Simply install them to make them available:
 - `sagecipher <https://pypi.org/project/sagecipher>`_ - an encryption
   backend which uses the ssh agent protocol's signature operation to
   derive the cipher key.
-- `keyrings.osx_keychain_keys <https://pypi.org/project/keyrings.osx-keychain-keys>`_
-  - OSX keychain key-management, for private, public, and symmetric keys.
 - `keyring_pass.PasswordStoreBackend <https://github.com/nazarewk/keyring_pass>`_
    - Password Store (pass) backend for python's keyring 
 - `keyring_jeepney <https://pypi.org/project/keyring_jeepney>`__ - a
