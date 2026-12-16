@@ -63,6 +63,60 @@ class TestWinVaultKeyring(BackendBasicTests):
         assert self.keyring.get_password(service, username) == password
 
 
+def test_get_credential_defaults_username_to_none(monkeypatch):
+    """
+    WinVaultKeyring.get_credential should default username to None and
+    avoid querying a compound None@service target (#688).
+    """
+    targets = []
+    stored = {
+        'service-with-user': keyring.backends.Windows.DecodingCredential(
+            UserName='alice',
+            CredentialBlob='s3cret'.encode('utf-16'),
+        ),
+        'bob@service-with-user': keyring.backends.Windows.DecodingCredential(
+            UserName='bob',
+            CredentialBlob='other'.encode('utf-16'),
+        ),
+        'service-empty-user': keyring.backends.Windows.DecodingCredential(
+            UserName=None,
+            CredentialBlob='legacy'.encode('utf-16'),
+        ),
+    }
+
+    def fake_read(self, target):
+        targets.append(target)
+        return stored.get(target)
+
+    monkeypatch.setattr(
+        keyring.backends.Windows.WinVaultKeyring, '_read_credential', fake_read
+    )
+    kr = keyring.backends.Windows.WinVaultKeyring()
+
+    assert kr.get_credential('service-without-user') is None
+    assert targets == ['service-without-user']
+
+    targets.clear()
+    assert kr.get_credential('service-without-user', None) is None
+    assert targets == ['service-without-user']
+
+    targets.clear()
+    cred = kr.get_credential('service-with-user')
+    assert cred is not None
+    assert (cred.username, cred.password) == ('alice', 's3cret')
+    assert targets == ['service-with-user']
+
+    targets.clear()
+    cred_bob = kr.get_credential('service-with-user', 'bob')
+    assert cred_bob is not None
+    assert (cred_bob.username, cred_bob.password) == ('bob', 'other')
+    assert targets == ['service-with-user', 'bob@service-with-user']
+
+    targets.clear()
+    assert kr.get_password('service-empty-user', '') == 'legacy'
+    assert targets == ['service-empty-user']
+
+
 @pytest.mark.skipif('sys.platform != "win32"')
 def test_winvault_always_viable():
     """

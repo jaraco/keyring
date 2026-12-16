@@ -104,6 +104,8 @@ class WinVaultKeyring(KeyringBackend):
     ) -> DecodingCredential | None:
         # first attempt to get the password under the service name
         res = self._read_credential(service)
+        if username is None:
+            return res
         if not res or username and res['UserName'] != username:
             # It wasn't found so attempt to get it with the compound name
             res = self._read_credential(self._compound_name(username, service))
@@ -163,6 +165,8 @@ class WinVaultKeyring(KeyringBackend):
                 return
             raise
 
-    def get_credential(self, service, username):
+    def get_credential(
+        self, service: str, username: str | None = None
+    ) -> SimpleCredential | None:
         res = self._resolve_credential(service, username)
-        return res and SimpleCredential(res['UserName'], res.value)
+        return SimpleCredential(res['UserName'], res.value) if res else None
