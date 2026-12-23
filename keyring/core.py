@@ -65,6 +65,11 @@ def get_password(service_name: str, username: str) -> str | None:
     return get_keyring().get_password(service_name, username)
 
 
+def ls_entries() -> list[tuple[str, str]]:
+    """List the services and usernames of all stored credentials."""
+    return get_keyring().list_entries()
+
+
 def set_password(service_name: str, username: str, password: str) -> None:
     """Set password for the user in the specified service."""
     get_keyring().set_password(service_name, username, password)

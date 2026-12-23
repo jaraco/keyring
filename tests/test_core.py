@@ -43,3 +43,9 @@ def test_load_config_extant(caplog, config_path):
     config_path.write_text(fail_config, encoding='utf-8')
     assert keyring.core.load_config() is not None
     assert not caplog.records
+
+
+def test_ls_credentials(nullbackend):
+    pytest.raises(NotImplementedError, keyring.core.ls_entries)
+    nullbackend.list_entries = lambda: [("A", "1"), ("B", "2")]
+    assert keyring.core.ls_entries() == [("A", "1"), ("B", "2")]
