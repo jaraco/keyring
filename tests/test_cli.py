@@ -42,6 +42,22 @@ def mocked_get_credential():
         yield get_credential
 
 
+def test_ls_unsupported_backend(nullbackend, capsys):
+    tool = cli.CommandLineTool()
+    with pytest.raises(SystemExit) as exc:
+        tool.run(['ls'])
+    assert exc.value.code == 2
+    ret = capsys.readouterr()
+    assert "This backend cannot enumerate credentials" in ret.err
+
+
+def test_ls_supported_backend(nullbackend, capsys):
+    nullbackend.list_entries = lambda: [("A", "1"), ("B", "2")]
+    tool = cli.CommandLineTool()
+    tool.run(['ls'])
+    assert capsys.readouterr().out.splitlines() == ["A 1", "B 2"]
+
+
 def test_set_interactive(monkeypatch, mocked_set):
     tool = cli.CommandLineTool()
     tool.service = 'svc'

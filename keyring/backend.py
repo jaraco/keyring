@@ -177,6 +177,16 @@ class KeyringBackend(metaclass=KeyringBackendMeta):
                 return credentials.SimpleCredential(username, password)
         return None
 
+    # for backward-compatibility, don't require a backend to implement
+    #  list_entries
+    def list_entries(self) -> list[tuple[str, str]]:
+        """Enumerate all service,username entries stored in the backend.
+
+        Return a list of (service, username) pairs. Backends that
+        cannot enumerate credentials should raise NotImplementedError.
+        """
+        raise NotImplementedError("This backend cannot enumerate credentials")
+
     def set_properties_from_env(self) -> None:
         """For all KEYRING_PROPERTY_* env var, set that property."""
 
