@@ -15,6 +15,7 @@ from . import (
     delete_password,
     get_credential,
     get_password,
+    ls_entries,
     set_keyring,
     set_password,
 )
@@ -81,7 +82,7 @@ class CommandLineTool:
             Default is 'plain'
             """,
         )
-        self.parser._operations = ["get", "set", "del", "diagnose"]
+        self.parser._operations = ["get", "set", "del", "ls", "diagnose"]
         self.parser.add_argument(
             'operation',
             choices=self.parser._operations,
@@ -112,6 +113,11 @@ class CommandLineTool:
 
         if args.operation == 'diagnose':
             self.diagnose()
+            return
+
+        if args.operation == 'ls':
+            self._load_spec_backend()
+            self.ls()
             return
 
         self._check_args()
@@ -163,6 +169,15 @@ class CommandLineTool:
         else:
             print("config path:", config_root, "(absent)")
         print("data root:", platform_.data_root())
+
+    def ls(self):
+        """List the services and usernames of all stored credentials."""
+        try:
+            pairs = ls_entries()
+        except NotImplementedError as exc:
+            self.parser.error(str(exc))
+        for service, username in pairs:
+            print(service, username)
 
     def invalid_op(self):
         self.parser.error(f"Specify operation ({', '.join(self.parser._operations)}).")
