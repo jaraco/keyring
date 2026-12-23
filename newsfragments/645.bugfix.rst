@@ -1,0 +1,1 @@
+Fixed type checking errors for ``get_keyring()`` and ``SecretService.Keyring.get_preferred_collection()`` by annotating the backend type correctly instead of casting.

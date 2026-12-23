@@ -18,7 +18,7 @@ LimitCallable = typing.Callable[[backend.KeyringBackend], bool]
 
 log = logging.getLogger(__name__)
 
-_keyring_backend = None
+_keyring_backend: backend.KeyringBackend | None = None
 
 
 def set_keyring(keyring: backend.KeyringBackend) -> None:
@@ -33,7 +33,8 @@ def get_keyring() -> backend.KeyringBackend:
     """Get current keyring backend."""
     if _keyring_backend is None:
         init_backend()
-    return typing.cast(backend.KeyringBackend, _keyring_backend)
+    assert _keyring_backend is not None
+    return _keyring_backend
 
 
 def disable() -> None:

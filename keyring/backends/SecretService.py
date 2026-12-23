@@ -1,5 +1,8 @@
+from __future__ import annotations
+
 import logging
 from contextlib import closing
+from typing import TYPE_CHECKING
 
 from jaraco.context import ExceptionTrap
 
@@ -22,6 +25,9 @@ except AttributeError:
     # See https://github.com/jaraco/keyring/issues/296
     pass
 
+if TYPE_CHECKING:
+    import secretstorage
+
 log = logging.getLogger(__name__)
 
 
@@ -29,6 +35,7 @@ class Keyring(backend.SchemeSelectable, KeyringBackend):
     """Secret Service Keyring"""
 
     appid = 'Python keyring library'
+    preferred_collection: str
 
     @properties.classproperty
     def priority(cls) -> float:
@@ -49,7 +56,7 @@ class Keyring(backend.SchemeSelectable, KeyringBackend):
             raise RuntimeError(f"Unable to initialize SecretService: {e}") from e
         return 5
 
-    def get_preferred_collection(self):
+    def get_preferred_collection(self) -> secretstorage.Collection:
         """If self.preferred_collection contains a D-Bus path,
         the collection at that address is returned. Otherwise,
         the default collection is returned.
