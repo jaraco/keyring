@@ -1,0 +1,2 @@
+The ``diagnose`` command now reports the selected backend and where it
+was configured (command line, environment, config file, or priority).
