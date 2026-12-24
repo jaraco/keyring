@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import configparser
 import getpass
 import json
+import os
 import sys
 
 from . import (
@@ -14,6 +16,7 @@ from . import (
     credentials,
     delete_password,
     get_credential,
+    get_keyring,
     get_password,
     set_keyring,
     set_password,
@@ -163,6 +166,32 @@ class CommandLineTool:
         else:
             print("config path:", config_root, "(absent)")
         print("data root:", platform_.data_root())
+        self._load_spec_backend()
+        try:
+            selected = get_keyring()
+        except Exception as exc:  # noqa: BLE001
+            print("backend: unavailable", f"({exc})")
+        else:
+            print(
+                "backend:",
+                f"{type(selected).__module__}.{type(selected).__qualname__}",
+            )
+        print("backend source:", self._backend_source(config_root))
+
+    def _backend_source(self, config_root):
+        if self.keyring_backend is not None:
+            return "command line (--keyring-backend)"
+        if os.environ.get("PYTHON_KEYRING_BACKEND"):
+            return "environment (PYTHON_KEYRING_BACKEND)"
+        config = configparser.RawConfigParser()
+        try:
+            config.read(config_root, encoding="utf-8")
+            config.get("backend", "default-keyring")
+        except (configparser.Error, OSError):
+            pass
+        else:
+            return f"config file ({config_root})"
+        return "highest priority available backend"
 
     def invalid_op(self):
         self.parser.error(f"Specify operation ({', '.join(self.parser._operations)}).")
