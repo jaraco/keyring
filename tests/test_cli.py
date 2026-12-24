@@ -94,3 +94,34 @@ def test_get(monkeypatch, mocked_get_credential, format, capsys):
     tool.output_format = format
     tool.do_get()
     assert 's3cret' in capsys.readouterr().out
+
+
+@pytest.fixture
+def reset_backend():
+    from keyring import core
+
+    original = core._keyring_backend
+    core._keyring_backend = None
+    yield
+    core._keyring_backend = original
+
+
+def test_diagnose_shows_backend_from_command_line(reset_backend, capsys):
+    cli.CommandLineTool().run(
+        ['-b', 'keyring.backends.null.Keyring', 'diagnose']
+    )
+    out = capsys.readouterr().out
+    assert 'backend: keyring.backends.null.Keyring' in out
+    assert 'backend source: command line (--keyring-backend)' in out
+
+
+def test_diagnose_shows_backend_from_environment(
+    reset_backend, monkeypatch, capsys
+):
+    monkeypatch.setenv(
+        'PYTHON_KEYRING_BACKEND', 'keyring.backends.null.Keyring'
+    )
+    cli.CommandLineTool().run(['diagnose'])
+    out = capsys.readouterr().out
+    assert 'backend: keyring.backends.null.Keyring' in out
+    assert 'backend source: environment (PYTHON_KEYRING_BACKEND)' in out
